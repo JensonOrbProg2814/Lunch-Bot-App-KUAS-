@@ -64,33 +64,59 @@ function discordRest(method, endpoint, body = null) {
 }
 
 /**
- * Determine which campuses (`Uzumasa`, `Kameoka`, or both) should be checked:
- * 1. Explicit `WATCHDOG_CAMPUSES` env var if provided
- * 2. Otherwise inferred from the latest `WhatsApp Channel Bot is ONLINE!` DM
- * 3. Fallback to `['Uzumasa']`
+ * Determine expected delivery targets from either `WATCHDOG_CAMPUSES` or the
+ * most recent `LINE Channel Bot is ONLINE!` / `WhatsApp Channel Bot is ONLINE!` DM.
+ *
+ * @param {Array<{content?: string}>} messages
+ * @returns {{platform: 'LINE'|'WhatsApp', targets: string[]}}
  */
-function resolveExpectedCampuses(messages) {
+function resolveExpectedTargets(messages) {
   const explicit = (process.env.WATCHDOG_CAMPUSES || '').trim();
-  if (explicit) {
-    return explicit
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
 
   if (Array.isArray(messages)) {
     const latestOnlineMsg = messages.find((m) =>
-      /WhatsApp Channel Bot is ONLINE/i.test(m.content || '')
+      /(?:LINE|WhatsApp) Channel Bot is ONLINE/i.test(m.content || '')
     );
+
+    if (latestOnlineMsg?.content && /LINE Channel Bot is ONLINE/i.test(latestOnlineMsg.content)) {
+      if (explicit) {
+        return {
+          platform: 'LINE',
+          targets: explicit.split(',').map((s) => s.trim()).filter(Boolean),
+        };
+      }
+      const lineLabels = [
+        'Uzumasa English',
+        'Uzumasa Japanese',
+        'Kameoka English',
+        'Kameoka Japanese',
+      ].filter((label) => new RegExp(label, 'i').test(latestOnlineMsg.content));
+
+      return {
+        platform: 'LINE',
+        targets: lineLabels.length > 0 ? lineLabels : ['Uzumasa English'],
+      };
+    }
+
+    if (explicit) {
+      return {
+        platform: 'WhatsApp',
+        targets: explicit.split(',').map((s) => s.trim()).filter(Boolean),
+      };
+    }
+
     if (latestOnlineMsg?.content) {
       const detected = [];
       if (/Uzumasa/i.test(latestOnlineMsg.content)) detected.push('Uzumasa');
       if (/Kameoka/i.test(latestOnlineMsg.content)) detected.push('Kameoka');
-      if (detected.length > 0) return detected;
+      if (detected.length > 0) return { platform: 'WhatsApp', targets: detected };
     }
   }
 
-  return ['Uzumasa'];
+  return {
+    platform: 'WhatsApp',
+    targets: explicit ? explicit.split(',').map((s) => s.trim()).filter(Boolean) : ['Uzumasa'],
+  };
 }
 
 async function run() {
@@ -118,12 +144,12 @@ async function run() {
 
   // Fetch recent messages in the DM channel
   const messages = await discordRest('GET', `/channels/${dmChannel.id}/messages?limit=40`);
-  const expectedCampuses = resolveExpectedCampuses(messages);
+  const { platform, targets: expectedTargets } = resolveExpectedTargets(messages);
 
   // Check if the most recent status transition DM says the bot is currently OFFLINE
   const latestStatusMsg = Array.isArray(messages)
     ? messages.find((m) =>
-        /WhatsApp Channel (?:Bot|Connection) is (?:now )?(?:ONLINE|OFFLINE)|WhatsApp Connection Restored/i.test(
+        /(?:LINE|LINE \+ WhatsApp|WhatsApp)(?: Channel)? (?:Bot|Connection) is (?:now )?(?:ONLINE|OFFLINE)|WhatsApp Connection Restored/i.test(
           m.content || ''
         )
       )
@@ -131,14 +157,17 @@ async function run() {
   const isCurrentlyMarkedOffline =
     latestStatusMsg && /OFFLINE/i.test(latestStatusMsg.content || '');
 
-  const missingCampuses = expectedCampuses.filter((campus) => {
-    const pattern = new RegExp(`Sent ${campus} Campus menu \\(${today}\\) to WhatsApp Channel`, 'i');
+  const missingTargets = expectedTargets.filter((targetName) => {
+    const pattern =
+      platform === 'LINE'
+        ? new RegExp(`Sent ${targetName} menu \\(${today}\\) to LINE`, 'i')
+        : new RegExp(`Sent ${targetName} Campus menu \\(${today}\\) to WhatsApp Channel`, 'i');
     return !(Array.isArray(messages) && messages.some((m) => pattern.test(m.content || '')));
   });
 
-  if (missingCampuses.length === 0 && !isCurrentlyMarkedOffline && !force) {
+  if (missingTargets.length === 0 && !isCurrentlyMarkedOffline && !force) {
     console.log(
-      `✅ Today's menu (${today}) was already sent for [${expectedCampuses.join(', ')}] and bot is online — no reminder needed.`
+      `✅ Today's ${platform} menu (${today}) was already sent for [${expectedTargets.join(', ')}] and bot is online — no reminder needed.`
     );
     return;
   }
@@ -151,9 +180,12 @@ async function run() {
   }).format(new Date());
 
   const missingDetail =
-    missingCampuses.length > 0
-      ? `Today's menu (**${today}**) has **not** been sent yet for: **${missingCampuses.join(' & ')}**.`
-      : `Today's menu (**${today}**) went out earlier, and your WhatsApp relay is currently **OFFLINE**.`;
+    missingTargets.length > 0
+      ? `Today's ${platform} menu (**${today}**) has **not** been sent yet for: **${missingTargets.join(', ')}**.`
+      : `Today's ${platform} menu (**${today}**) went out earlier, and your ${platform} relay is currently **OFFLINE**.`;
+
+  const launcherHint =
+    platform === 'LINE' ? 'Start-Line-Relay.bat' : 'Start-Lunch-Relay.bat';
 
   console.log(`🚨 Watchdog alert at ${timeJst} JST — sending DM reminder to ${OWNER_DISCORD_ID}`);
 
@@ -161,7 +193,7 @@ async function run() {
     content:
       `🔴 **Cloud Watchdog Reminder (${timeJst} JST)**\n` +
       `${missingDetail}\n` +
-      `👉 Turn on your laptop (or double-click **\`WhatsApp Lunch Relay\`** on your Desktop) so the bot reconnects and posts any pending menus!`,
+      `👉 Turn on your server/laptop (or double-click **\`${launcherHint}\`**) so the bot reconnects and posts any pending menus!`,
   });
 
   console.log('✅ Reminder DM sent.');
