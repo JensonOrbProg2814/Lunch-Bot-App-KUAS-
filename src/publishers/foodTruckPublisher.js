@@ -34,6 +34,11 @@ const DEFAULT_DISCORD_CHANNELS = {
   Kameoka: '1582956460873089094',
 };
 
+const DEFAULT_DISCORD_ROLES = {
+  Uzumasa: '1583119266784223254',
+  Kameoka: '1583119534276091967',
+};
+
 const DEFAULT_WHATSAPP_CHANNELS = {
   Uzumasa: 'https://whatsapp.com/channel/0029VbE9FA889indJQ1mO40L',
   Kameoka: 'https://whatsapp.com/channel/0029VbA0ROV59PwbdaCckQ3L',
@@ -51,6 +56,11 @@ function getConfig() {
     Kameoka: (process.env.FOOD_TRUCK_DISCORD_CHANNEL_ID_KAMEOKA || DEFAULT_DISCORD_CHANNELS.Kameoka).trim(),
   };
 
+  const discordRoles = {
+    Uzumasa: (process.env.FOOD_TRUCK_DISCORD_ROLE_ID_UZUMASA || DEFAULT_DISCORD_ROLES.Uzumasa).trim(),
+    Kameoka: (process.env.FOOD_TRUCK_DISCORD_ROLE_ID_KAMEOKA || DEFAULT_DISCORD_ROLES.Kameoka).trim(),
+  };
+
   const whatsappChannels = {
     Uzumasa: whatsappPublisher.normaliseChannelId(
       process.env.FOOD_TRUCK_WHATSAPP_CHANNEL_ID_UZUMASA || DEFAULT_WHATSAPP_CHANNELS.Uzumasa
@@ -65,6 +75,7 @@ function getConfig() {
   return {
     discordToken,
     discordChannels,
+    discordRoles,
     whatsappChannels,
     wahaApiUrl,
   };
@@ -94,6 +105,21 @@ function getEntriesForDate(dateStr, campusFilter = null, schedulePath = DEFAULT_
   return {
     campusInfo: schedule.campusInfo || {},
     entries,
+  };
+}
+
+/**
+ * Return the next scheduled Food Truck entry on or after `fromDate` for a campus.
+ */
+function getNextEntryForCampus(campus, fromDate = todayCampus(), schedulePath = DEFAULT_SCHEDULE_PATH) {
+  const schedule = loadSchedule(schedulePath);
+  const matching = (schedule.entries || [])
+    .filter((e) => String(e.campus || '').toLowerCase() === String(campus || '').toLowerCase() && e.date >= fromDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  return {
+    campusInfo: schedule.campusInfo || {},
+    entry: matching[0] || null,
   };
 }
 
@@ -222,6 +248,7 @@ async function publishFoodTrucksForDate(options = {}) {
   const dateStr = options.date || todayCampus();
   const sendDiscord = options.discord !== false;
   const sendWhatsapp = options.whatsapp !== false;
+  const pingRole = options.pingRole !== false;
   const force = Boolean(options.force);
   const dryRun = Boolean(options.dryRun);
   const schedulePath = options.schedulePath || DEFAULT_SCHEDULE_PATH;
@@ -254,7 +281,8 @@ async function publishFoodTrucksForDate(options = {}) {
   const results = [];
 
   for (const entry of entries) {
-    const discordText = formatFoodTruckForDiscord(entry, campusInfo);
+    const roleId = pingRole ? cfg.discordRoles[entry.campus] || null : null;
+    const discordText = formatFoodTruckForDiscord(entry, campusInfo, { roleId });
     const whatsappText = formatFoodTruckForWhatsapp(entry, campusInfo);
 
     if (dryRun) {
@@ -279,7 +307,7 @@ async function publishFoodTrucksForDate(options = {}) {
 
     // 1. Discord delivery
     if (sendDiscord) {
-      const channelId = cfg.discordChannels[entry.campus];
+      const channelId = options.channelIdOverride || cfg.discordChannels[entry.campus];
       if (!cfg.discordToken || !channelId) {
         logger.warn(`⚠️ [FoodTruck] Missing Discord token or channel ID for ${entry.campus}`);
         itemResult.discord = 'unconfigured';
@@ -299,9 +327,11 @@ async function publishFoodTrucksForDate(options = {}) {
           logger.info(`⏭️  [FoodTruck] ${entry.campus} (${dateStr}) already present in Discord channel ${channelId} — skipping`);
         } else {
           try {
-            const msg = await restFn('POST', `/channels/${channelId}/messages`, cfg.discordToken, {
+            const payload = {
               content: discordText,
-            });
+              allowed_mentions: roleId ? { roles: [roleId] } : { parse: [] },
+            };
+            const msg = await restFn('POST', `/channels/${channelId}/messages`, cfg.discordToken, payload);
             markDelivered(dateStr, entry.campus, 'discord', { messageId: msg?.id || null }, statePath);
             discordSent++;
             itemResult.discord = 'sent';
@@ -356,10 +386,12 @@ module.exports = {
   DEFAULT_SCHEDULE_PATH,
   DEFAULT_STATE_PATH,
   DEFAULT_DISCORD_CHANNELS,
+  DEFAULT_DISCORD_ROLES,
   DEFAULT_WHATSAPP_CHANNELS,
   getConfig,
   loadSchedule,
   getEntriesForDate,
+  getNextEntryForCampus,
   wasDelivered,
   markDelivered,
   discordChannelAlreadyHasDate,

@@ -24,6 +24,7 @@
     "whatsapp:publish": "node scripts/publishWhatsappNow.js",
     "foodtruck:publish": "node scripts/publishFoodTruckNow.js",
     "foodtruck:service": "node src/foodTruckService.js",
+    "foodservices:panel": "node scripts/postNotificationPanel.js",
     "check:data": "node scripts/checkMenuData.js",
     "fix:campus": "node scripts/fixCampusLabels.js",
     "test": "node --test test/*.test.js",

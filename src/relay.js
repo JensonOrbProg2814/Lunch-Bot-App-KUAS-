@@ -43,6 +43,10 @@ const {
   discoverLineCandidateChannelIds,
 } = require('./publishers/discordToLineRelay');
 const { todayCampus } = require('./utils/campusDate');
+const {
+  ensureNotificationPanelPosted,
+  handleFoodNotificationButton,
+} = require('./interactions/foodServicesNotifications');
 
 if (!process.env.DISCORD_BOT_TOKEN) {
   console.error('❌ Missing required environment variable: DISCORD_BOT_TOKEN');
@@ -375,6 +379,14 @@ async function catchUpWhatsappFromDiscordHistory() {
   }
 }
 
+client.on('interactionCreate', async (interaction) => {
+  try {
+    await handleFoodNotificationButton(interaction);
+  } catch (err) {
+    logger.error(`❌ [NotifyPanel] Interaction error: ${err.message}`);
+  }
+});
+
 client.once('clientReady', async () => {
   const platformName = useLine && useWhatsapp ? 'LINE + WhatsApp' : useLine ? 'LINE' : 'WhatsApp';
   logger.info(`🤖 Discord → ${platformName} Relay logged in as ${client.user.tag}`);
@@ -399,6 +411,13 @@ client.once('clientReady', async () => {
   }
 
   await resolveOwnerUserId();
+
+  // Auto-post the 4-button Food Services Notification panel once in #food-services
+  if ((process.env.FOOD_SERVICES_PANEL_ENABLED || 'true').trim().toLowerCase() !== 'false') {
+    await ensureNotificationPanelPosted(client).catch((err) => {
+      logger.warn(`⚠️ [NotifyPanel] Could not auto-post panel: ${err.message}`);
+    });
+  }
 
   if (useLine) {
     attachLineRelayListener(client, {

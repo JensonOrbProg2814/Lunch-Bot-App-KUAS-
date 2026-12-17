@@ -1,12 +1,16 @@
 /**
  * src/foodTruckService.js
  *
- * Automated 6:00 AM JST Food Truck (Kitchen Car) Scheduler & Catch-Up Service
- * for Discord (`#food-trucks-uzumaza` & `#food-trucks-kameoka`) and WhatsApp
- * Channels (Uzumasa & Kameoka).
- *
- * Runs automatically alongside WAHA & the Lunch Relay inside `Start-Lunch-Relay.bat`
- * (`npm run start:all`), or standalone via `npm run foodtruck:service`.
+ * Dedicated Food Truck Discord Bot + Automated 6:00 AM JST Scheduler & WhatsApp
+ * Bridge Service:
+ *   - Posts scheduled daily Food Trucks (with role pings) to:
+ *       • Uzumasa → #food-trucks-uzumaza (1582956430934278164), ping <@&1583119266784223254>
+ *       • Kameoka → #food-trucks-kameoka (1582956460873089094), ping <@&1583119534276091967>
+ *   - Posts formatted Food Trucks to Uzumasa & Kameoka WhatsApp Channels via WAHA
+ *   - Mirrors the WhatsApp Bot's health monitoring & responsibilities:
+ *       • Live Discord presence (`🟢 WhatsApp: Online · 🚚 Food Trucks` / `🔴 WhatsApp: Offline`)
+ *       • Owner DMs on ONLINE/OFFLINE transitions, scheduled offline reminders, & deliveries
+ *       • Auto-registered guild slash commands: `/status`, `/preview`, `/dispatch`, `/dispatchtest`
  */
 
 require('dotenv').config();
@@ -16,6 +20,11 @@ const { Client, GatewayIntentBits, ActivityType } = require('discord.js');
 const logger = require('./utils/logger');
 const whatsappPublisher = require('./publishers/whatsappPublisher');
 const foodTruckPublisher = require('./publishers/foodTruckPublisher');
+const { isWhatsappOfflineAlertSlot } = require('./publishers/discordToWhatsappRelay');
+const {
+  registerFoodTruckCommands,
+  handleFoodTruckInteraction,
+} = require('./interactions/foodTruckCommands');
 const { todayCampus } = require('./utils/campusDate');
 
 const DEFAULT_OWNER_DISCORD_ID = '747445428731117679';
@@ -33,14 +42,92 @@ const client = useSeparateDiscordClient
   : null;
 
 let isChecking = false;
+let lastKnownWhatsappOnline = null;
+let lastAlertSlotKey = null;
+let startupHealthChecks = 0;
 
 async function notifyOwner(content) {
   if (!client || !client.isReady() || !OWNER_ID) return;
   try {
     const user = await client.users.fetch(OWNER_ID);
     if (user) await user.send({ content });
+  } catch (err) {
+    logger.warn(`[FoodTruck] Could not send DM to ${OWNER_ID}: ${err.message}`);
+  }
+}
+
+async function checkWhatsappHealth() {
+  startupHealthChecks++;
+  let isOnline = false;
+  let detail = 'Offline';
+
+  try {
+    const session = await whatsappPublisher.getSession({ apiUrl: cfg.wahaApiUrl });
+    if (session && session.status === 'WORKING') {
+      isOnline = true;
+      detail = 'Online';
+    } else {
+      detail = session?.status || 'Disconnected';
+    }
   } catch {
-    // ignore DM errors
+    isOnline = false;
+    detail = 'WAHA not running';
+  }
+
+  if (!isOnline && lastKnownWhatsappOnline === null && startupHealthChecks === 1 && detail === 'STARTING') {
+    setTimeout(checkWhatsappHealth, 4000);
+    return;
+  }
+
+  if (client?.user && isOnline !== lastKnownWhatsappOnline) {
+    try {
+      client.user.setPresence({
+        status: isOnline ? 'online' : 'dnd',
+        activities: [
+          {
+            name: isOnline
+              ? '🟢 WhatsApp: Online · 🚚 Food Trucks'
+              : `🔴 WhatsApp: Offline (${detail})`,
+            type: ActivityType.Watching,
+          },
+        ],
+      });
+    } catch {
+      // ignore presence error
+    }
+
+    lastKnownWhatsappOnline = isOnline;
+
+    if (isOnline) {
+      await notifyOwner(
+        '🟢 **Food Truck Bot is ONLINE!**\n' +
+          'Connected to Discord & WhatsApp (6:00 AM JST daily schedule):\n' +
+          `• **Uzumasa** → <#${cfg.discordChannels.Uzumasa}> & WhatsApp\n` +
+          `• **Kameoka** → <#${cfg.discordChannels.Kameoka}> & WhatsApp`
+      );
+    } else if (process.env.FOOD_TRUCK_OFFLINE_DM !== 'false') {
+      await notifyOwner(
+        `🔴 **Food Truck Bot — WhatsApp Connection is OFFLINE** (\`${detail}\`)\n` +
+          'Discord Food Truck posts will still run, but WhatsApp posts need `Start-Lunch-Relay.bat` running.'
+      );
+    }
+  }
+
+  if (isOnline || process.env.FOOD_TRUCK_OFFLINE_DM === 'false') return;
+
+  const now = new Date();
+  const hour = now.getHours();
+  const minute = now.getMinutes();
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const slotKey = `${dateKey} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+
+  if (isWhatsappOfflineAlertSlot(hour, minute) && lastAlertSlotKey !== slotKey) {
+    lastAlertSlotKey = slotKey;
+    const timeLabel = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    await notifyOwner(
+      `🔴 **Food Truck Bot Reminder: WhatsApp is still OFFLINE** (${timeLabel})\n` +
+        `Status: \`${detail}\``
+    );
   }
 }
 
@@ -53,11 +140,6 @@ async function isWahaReady() {
   }
 }
 
-/**
- * Check if today (after 06:00 JST, or on startup when `allowBeforeSix` is true
- * only after 06:00 JST) has any undelivered Food Trucks for Discord or WhatsApp,
- * and deliver whichever platforms have not yet received today's post.
- */
 async function ensureTodaysFoodTrucksSent(triggerLabel = 'check', forceTime = false) {
   if (isChecking) return;
   isChecking = true;
@@ -71,7 +153,6 @@ async function ensureTodaysFoodTrucksSent(triggerLabel = 'check', forceTime = fa
       }).format(new Date())
     );
 
-    // Don't send a new day's food truck between 00:00 and 05:59 AM JST — wait for 6:00 AM!
     if (!forceTime && nowJstHour < 6) return;
 
     const today = todayCampus();
@@ -80,7 +161,6 @@ async function ensureTodaysFoodTrucksSent(triggerLabel = 'check', forceTime = fa
 
     const wahaWorking = await isWahaReady();
 
-    // Check whether anything actually remains undelivered for today
     const needsDiscord = entries.some(
       (e) => !foodTruckPublisher.wasDelivered(today, e.campus, 'discord')
     );
@@ -98,6 +178,7 @@ async function ensureTodaysFoodTrucksSent(triggerLabel = 'check', forceTime = fa
       date: today,
       discord: needsDiscord,
       whatsapp: needsWhatsapp,
+      pingRole: true,
     });
 
     if (summary.discordSent > 0 || summary.whatsappSent > 0) {
@@ -128,17 +209,20 @@ async function ensureTodaysFoodTrucksSent(triggerLabel = 'check', forceTime = fa
 
 async function start() {
   if (client) {
-    client.once('clientReady', () => {
-      logger.info(`🚚 Food Truck Discord Bot logged in as ${client.user.tag}`);
+    client.on('interactionCreate', async (interaction) => {
       try {
-        client.user.setPresence({
-          status: 'online',
-          activities: [{ name: '🚚 Food Trucks · 6:00 AM JST', type: ActivityType.Watching }],
-        });
-      } catch {
-        // ignore presence error
+        await handleFoodTruckInteraction(interaction);
+      } catch (err) {
+        logger.error(`❌ [FoodTruck] Command error: ${err.message}`);
       }
-      ensureTodaysFoodTrucksSent('startup-catchup');
+    });
+
+    client.once('clientReady', async () => {
+      logger.info(`🚚 Food Truck Discord Bot logged in as ${client.user.tag}`);
+      await registerFoodTruckCommands(client, cfg.discordToken);
+      await checkWhatsappHealth();
+      setInterval(checkWhatsappHealth, 20 * 1000);
+      await ensureTodaysFoodTrucksSent('startup-catchup');
     });
 
     await client.login(cfg.discordToken);
@@ -147,7 +231,6 @@ async function start() {
     await ensureTodaysFoodTrucksSent('startup-catchup');
   }
 
-  // Primary daily 6:00 AM JST schedule (every day — skips days with no truck)
   const rule = new schedule.RecurrenceRule();
   rule.tz = 'Asia/Tokyo';
   rule.hour = 6;
@@ -160,8 +243,6 @@ async function start() {
 
   logger.info('⏰ Food Truck scheduler active: checks daily at 06:00 AM JST (+ wake/WAHA catch-up)');
 
-  // 45-second catch-up heartbeat so if WAHA finishes connecting 10s after boot,
-  // or the laptop wakes from sleep at 7:30 AM, pending posts go out right away.
   setInterval(() => {
     ensureTodaysFoodTrucksSent('heartbeat');
   }, 45 * 1000);
@@ -174,6 +255,13 @@ async function shutdown(sig) {
   logger.info(`📴 Stopping Food Truck Service (${sig})...`);
   try {
     await schedule.gracefulShutdown();
+    if (client?.user) {
+      client.user.setPresence({
+        status: 'dnd',
+        activities: [{ name: '🔴 Food Truck Bot: Offline', type: ActivityType.Watching }],
+      });
+      await notifyOwner('🔴 **Food Truck Bot is now OFFLINE** (service stopped).');
+    }
     if (client) await client.destroy();
   } catch {
     // ignore

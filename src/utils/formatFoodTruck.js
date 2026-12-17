@@ -57,15 +57,20 @@ function getWeekdayLabels(dateStr) {
  * @param {object} [campusInfoMap]
  * @returns {string}
  */
-function formatFoodTruckForDiscord(entry, campusInfoMap = DEFAULT_CAMPUS_INFO) {
+function formatFoodTruckForDiscord(entry, campusInfoMap = DEFAULT_CAMPUS_INFO, options = {}) {
   const info = campusInfoMap?.[entry.campus] || DEFAULT_CAMPUS_INFO[entry.campus] || DEFAULT_CAMPUS_INFO.Uzumasa;
   const day = getWeekdayLabels(entry.date);
 
   const jaLines = (entry.items || []).map((it) => `> ${it.emoji ? `${it.emoji} ` : ''}**${it.ja}**`);
   const enLines = (entry.items || []).map((it) => `> ${it.emoji ? `${it.emoji} ` : ''}**${it.en}**`);
 
+  const roleId = options?.roleId ? String(options.roleId).trim() : '';
+  const headerLines = roleId
+    ? [`<@&${roleId}>`, `# 🚚 ${info.campusEn} / ${info.campusJa} — ${day.en} (${day.ja}), ${entry.date}`]
+    : [`# 🚚 ${info.campusEn} / ${info.campusJa} — ${day.en} (${day.ja}), ${entry.date}`];
+
   return [
-    `# 🚚 ${info.campusEn} / ${info.campusJa} — ${day.en} (${day.ja}), ${entry.date}`,
+    ...headerLines,
     '',
     `## 🚚 本日のキッチンカー：${entry.truckNameJa}`,
     '🔥 **メニュー：**',
