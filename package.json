@@ -22,6 +22,8 @@
     "whatsapp:pair": "node scripts/whatsappSetup.js pair",
     "whatsapp:channels": "node scripts/whatsappSetup.js channels",
     "whatsapp:publish": "node scripts/publishWhatsappNow.js",
+    "foodtruck:publish": "node scripts/publishFoodTruckNow.js",
+    "foodtruck:service": "node src/foodTruckService.js",
     "check:data": "node scripts/checkMenuData.js",
     "fix:campus": "node scripts/fixCampusLabels.js",
     "test": "node --test test/*.test.js",

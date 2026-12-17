@@ -22,11 +22,16 @@ const lineOnlyFlag =
   process.argv.includes('--line-only') ||
   (process.env.RELAY_PLATFORMS || '').trim().toLowerCase() === 'line';
 
+const hasFoodTruck =
+  process.env.FOOD_TRUCK_ENABLED !== 'false' &&
+  Boolean(process.env.FOOD_TRUCK_DISCORD_BOT_TOKEN || process.env.FOOD_TRUCK_ENABLED === 'true');
+
 const hasLine = linePublisher.isConfigured();
 const hasWhatsapp =
   !lineOnlyFlag &&
   Boolean(
-    process.env.WHATSAPP_CHANNEL_ID ||
+    hasFoodTruck ||
+      process.env.WHATSAPP_CHANNEL_ID ||
       process.env.WHATSAPP_CHANNEL_ID_UZUMASA ||
       process.env.WHATSAPP_CHANNEL_ID_KAMEOKA ||
       whatsappPublisher.isConfigured()
@@ -66,7 +71,7 @@ function launchManaged(label, scriptRelPath, extraArgs = [], delayMs = 0) {
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
-  console.log('\n📴 Stopping Lunch Bot relay services...');
+  console.log('\n📴 Stopping Lunch & Food Truck Bot services...');
   for (const child of children) {
     try {
       child.kill('SIGTERM');
@@ -83,10 +88,10 @@ process.on('SIGHUP', shutdown);
 
 const bannerTitle =
   hasLine && hasWhatsapp
-    ? '🍱 Lunch Bot — LINE (4-Ch) + WhatsApp + Discord Relay'
+    ? '🍱 Lunch & Food Truck Bot — LINE + WhatsApp + Discord'
     : hasLine || lineOnlyFlag
       ? '💚 Lunch Bot — LINE Multi-Channel Discord Relay (No WAHA Needed)'
-      : '🍱 Lunch Bot — All-in-One WhatsApp Gateway + Discord Relay';
+      : '🍱🚚 Lunch & Food Truck Bot — All-in-One WhatsApp + Discord';
 
 console.log('============================================================');
 console.log(bannerTitle);
@@ -101,3 +106,7 @@ if (enableLineWebhook) {
 
 const relayArgs = lineOnlyFlag ? ['--line-only'] : [];
 launchManaged('RELAY', 'src/relay.js', relayArgs, hasWhatsapp ? 3000 : 0);
+
+if (hasFoodTruck) {
+  launchManaged('FOOD-TRUCK', 'src/foodTruckService.js', [], hasWhatsapp ? 4500 : 500);
+}

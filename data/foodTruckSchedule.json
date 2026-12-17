@@ -1,0 +1,270 @@
+{
+  "month": "2026-12",
+  "source": "KUAS December 2026 Kitchen Car (Food Truck) Calendars — Uzumasa & Kameoka",
+  "campusInfo": {
+    "Uzumasa": {
+      "campusEn": "Uzumasa Campus",
+      "campusJa": "太秦キャンパス",
+      "hoursJa": "10:30 ～ 14:00（スイーツのみ 16:00）",
+      "hoursEn": "10:30 AM – 2:00 PM (Sweets until 4:00 PM)",
+      "noticeJa": "変更・出店中止、または売切次第終了となる場合があります。",
+      "noticeEn": "Schedule is subject to change/cancellation. May close early if sold out."
+    },
+    "Kameoka": {
+      "campusEn": "Kameoka Campus",
+      "campusJa": "亀岡キャンパス",
+      "hoursJa": "11:00 ～ 15:00",
+      "hoursEn": "11:00 AM – 3:00 PM",
+      "noticeJa": "変更・出店中止、または売切次第終了となる場合があります。",
+      "noticeEn": "Schedule is subject to change/cancellation. May close early if sold out."
+    }
+  },
+  "entries": [
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-01",
+      "truckNameJa": "Xingfukitchen",
+      "truckNameEn": "Xingfu Kitchen",
+      "items": [
+        { "emoji": "🍱", "ja": "タルタルチキン南蛮弁当", "en": "Tartar Chicken Nanban Bento" },
+        { "emoji": "🍗", "ja": "特製唐揚げ弁当", "en": "Special Karaage (Fried Chicken) Bento" },
+        { "emoji": "🍟", "ja": "フライドポテト", "en": "French Fries" },
+        { "emoji": "🍔", "ja": "タルタルチキンバーガー", "en": "Tartar Chicken Burger" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-02",
+      "truckNameJa": "mofu kitchen",
+      "truckNameEn": "mofu kitchen",
+      "items": [
+        { "emoji": "🥞", "ja": "クレープ各種", "en": "Assorted Crepes" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-03",
+      "truckNameJa": "なかむーん家",
+      "truckNameEn": "Nakamoon-ya",
+      "items": [
+        { "emoji": "🍛", "ja": "あいがけカレー", "en": "Two-Flavor Combo Curry (Aigake)" },
+        { "emoji": "🍛", "ja": "チキンカレー", "en": "Chicken Curry" },
+        { "emoji": "🍛", "ja": "キーマカレー", "en": "Keema Curry" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-04",
+      "truckNameJa": "WHAT A NIE",
+      "truckNameEn": "WHAT A NIE",
+      "items": [
+        { "emoji": "🍗", "ja": "ジャークチキン", "en": "Jerk Chicken" },
+        { "emoji": "🌭", "ja": "ソーセージ", "en": "Sausage" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-07",
+      "truckNameJa": "HAMID FOOD",
+      "truckNameEn": "HAMID FOOD",
+      "items": [
+        { "emoji": "🥙", "ja": "チキンケバブ", "en": "Chicken Kebab" },
+        { "emoji": "🍛", "ja": "ケバブライス", "en": "Kebab Rice" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-08",
+      "truckNameJa": "Yukui",
+      "truckNameEn": "Yukui",
+      "items": [
+        { "emoji": "🌮", "ja": "タコライス", "en": "Taco Rice" },
+        { "emoji": "🌭", "ja": "タコスドッグ", "en": "Taco Dog" },
+        { "emoji": "🥤", "ja": "スムージー", "en": "Smoothie" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-09",
+      "truckNameJa": "WHAT A NIE",
+      "truckNameEn": "WHAT A NIE",
+      "items": [
+        { "emoji": "🍗", "ja": "ジャークチキン", "en": "Jerk Chicken" },
+        { "emoji": "🌭", "ja": "ソーセージ", "en": "Sausage" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-10",
+      "truckNameJa": "こむくろキッチン",
+      "truckNameEn": "Komukuro Kitchen",
+      "items": [
+        { "emoji": "🍗", "ja": "唐揚げ", "en": "Karaage (Japanese Fried Chicken)" },
+        { "emoji": "🍚", "ja": "南蛮丼", "en": "Chicken Nanban Rice Bowl" },
+        { "emoji": "🍗", "ja": "油淋鶏", "en": "Yurinchi (Crispy Scallion-Soy Chicken)" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-11",
+      "truckNameJa": "My Cocco",
+      "truckNameEn": "My Cocco",
+      "items": [
+        { "emoji": "🍠", "ja": "さつまいもボール", "en": "Sweet Potato Balls" },
+        { "emoji": "🥤", "ja": "ドリンク各種", "en": "Assorted Drinks" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-14",
+      "truckNameJa": "HAMID FOOD",
+      "truckNameEn": "HAMID FOOD",
+      "items": [
+        { "emoji": "🥙", "ja": "チキンケバブ", "en": "Chicken Kebab" },
+        { "emoji": "🍛", "ja": "ケバブライス", "en": "Kebab Rice" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-15",
+      "truckNameJa": "京タコス",
+      "truckNameEn": "Kyo Tacos",
+      "items": [
+        { "emoji": "🌮", "ja": "タコス各種", "en": "Assorted Tacos" },
+        { "emoji": "🌮", "ja": "タコライス", "en": "Taco Rice" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-16",
+      "truckNameJa": "京ちゃんの腕まくり",
+      "truckNameEn": "Kyo-chan no Udemakuri",
+      "items": [
+        { "emoji": "🍔", "ja": "てりたまバーガー", "en": "Teriyaki Egg Burger" },
+        { "emoji": "🍔", "ja": "カツカレーバーガー", "en": "Katsu Curry Burger" },
+        { "emoji": "🍆", "ja": "賀茂なすバーガー", "en": "Kamo Eggplant Burger" },
+        { "emoji": "🥤", "ja": "ドリンク各種", "en": "Assorted Drinks" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-17",
+      "truckNameJa": "ゼロイチ",
+      "truckNameEn": "Zero Ichi",
+      "items": [
+        { "emoji": "🍜", "ja": "まぜそば", "en": "Maze Soba (Soupless Mixed Noodles)" },
+        { "emoji": "🥣", "ja": "アサイーボウル", "en": "Acai Bowl" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-18",
+      "truckNameJa": "WHAT A NIE",
+      "truckNameEn": "WHAT A NIE",
+      "items": [
+        { "emoji": "🍗", "ja": "ジャークチキン", "en": "Jerk Chicken" },
+        { "emoji": "🌭", "ja": "ソーセージ", "en": "Sausage" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-21",
+      "truckNameJa": "Xingfukitchen",
+      "truckNameEn": "Xingfu Kitchen",
+      "items": [
+        { "emoji": "🍱", "ja": "タルタルチキン南蛮弁当", "en": "Tartar Chicken Nanban Bento" },
+        { "emoji": "🍗", "ja": "特製唐揚げ弁当", "en": "Special Karaage (Fried Chicken) Bento" },
+        { "emoji": "🍟", "ja": "フライドポテト", "en": "French Fries" },
+        { "emoji": "🍔", "ja": "タルタルチキンバーガー", "en": "Tartar Chicken Burger" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-22",
+      "truckNameJa": "888kitchen",
+      "truckNameEn": "888kitchen",
+      "items": [
+        { "emoji": "🌭", "ja": "ホットドッグ各種", "en": "Assorted Hot Dogs" },
+        { "emoji": "🍚", "ja": "南国鶏ほぐしごはん", "en": "Tropical Shredded Chicken Rice" },
+        { "emoji": "🌮", "ja": "タコライス", "en": "Taco Rice" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-23",
+      "truckNameJa": "WHAT A NIE",
+      "truckNameEn": "WHAT A NIE",
+      "items": [
+        { "emoji": "🍗", "ja": "ジャークチキン", "en": "Jerk Chicken" },
+        { "emoji": "🌭", "ja": "ソーセージ", "en": "Sausage" }
+      ]
+    },
+    {
+      "campus": "Uzumasa",
+      "date": "2026-12-24",
+      "truckNameJa": "HAMID FOOD",
+      "truckNameEn": "HAMID FOOD",
+      "items": [
+        { "emoji": "🥙", "ja": "チキンケバブ", "en": "Chicken Kebab" },
+        { "emoji": "🍛", "ja": "ケバブライス", "en": "Kebab Rice" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-02",
+      "truckNameJa": "Re Sakura",
+      "truckNameEn": "Re Sakura",
+      "items": [
+        { "emoji": "🧇", "ja": "バブルワッフル各種（おかず系＆スイーツ系）", "en": "Assorted Bubble Waffles (Savory & Sweet)" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-08",
+      "truckNameJa": "HAMID FOOD",
+      "truckNameEn": "HAMID FOOD",
+      "items": [
+        { "emoji": "🥙", "ja": "チキンケバブ", "en": "Chicken Kebab" },
+        { "emoji": "🍛", "ja": "ケバブライス", "en": "Kebab Rice" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-15",
+      "truckNameJa": "My Cocco",
+      "truckNameEn": "My Cocco",
+      "items": [
+        { "emoji": "🍠", "ja": "さつまいもボール", "en": "Sweet Potato Balls" },
+        { "emoji": "🥤", "ja": "ドリンク各種", "en": "Assorted Drinks" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-16",
+      "truckNameJa": "Re Sakura",
+      "truckNameEn": "Re Sakura",
+      "items": [
+        { "emoji": "🧇", "ja": "バブルワッフル各種（おかず系＆スイーツ系）", "en": "Assorted Bubble Waffles (Savory & Sweet)" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-22",
+      "truckNameJa": "HAMID FOOD",
+      "truckNameEn": "HAMID FOOD",
+      "items": [
+        { "emoji": "🥙", "ja": "チキンケバブ", "en": "Chicken Kebab" },
+        { "emoji": "🍛", "ja": "ケバブライス", "en": "Kebab Rice" }
+      ]
+    },
+    {
+      "campus": "Kameoka",
+      "date": "2026-12-23",
+      "truckNameJa": "Re Sakura",
+      "truckNameEn": "Re Sakura",
+      "items": [
+        { "emoji": "🧇", "ja": "バブルワッフル各種（おかず系＆スイーツ系）", "en": "Assorted Bubble Waffles (Savory & Sweet)" }
+      ]
+    }
+  ]
+}

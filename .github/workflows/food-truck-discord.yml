@@ -1,0 +1,50 @@
+name: Food Truck Daily 6AM Poster (Discord)
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Optional YYYY-MM-DD override (defaults to today in JST)'
+        required: false
+        default: ''
+      force:
+        description: 'Force re-send even if already posted in Discord channel'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # 06:00 AM JST (21:00 UTC previous day) — posts any scheduled Food Truck to
+    # Discord right on time even when the local PC is asleep or powered off!
+    - cron: '0 21 * * *'
+
+jobs:
+  post-discord-food-truck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Publish scheduled Food Trucks to Discord (if secret configured)
+        env:
+          FOOD_TRUCK_DISCORD_BOT_TOKEN: ${{ secrets.FOOD_TRUCK_DISCORD_BOT_TOKEN }}
+          INPUT_DATE: ${{ inputs.date }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          if [ -z "$FOOD_TRUCK_DISCORD_BOT_TOKEN" ]; then
+            echo "FOOD_TRUCK_DISCORD_BOT_TOKEN secret not set — skipping cloud Discord post (handled by local PC)."
+            exit 0
+          fi
+          ARGS="--discord-only"
+          if [ -n "$INPUT_DATE" ]; then
+            ARGS="$ARGS --date $INPUT_DATE"
+          fi
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          node scripts/publishFoodTruckNow.js $ARGS
